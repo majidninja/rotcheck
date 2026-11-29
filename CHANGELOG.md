@@ -10,6 +10,9 @@ under "Stable interface" below only changes in a new major version.
 
 - `init` on a folder with one file now says "recorded 1 file", not
   "recorded 1 files".
+- The same for the other count messages: "1 of the missing files matches
+  .rotcheckignore" (`verify`), "1 of the removed is now ignored" (`update`)
+  and the "checked 1 file" progress line.
 
 ## 1.4.0 - 2026-11-27
 

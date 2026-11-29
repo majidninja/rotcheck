@@ -844,7 +844,7 @@ fn newly_ignored_entries_are_explained() {
     let dir = t.0.display();
     assert!(
         text.ends_with(&format!(
-            "1 of the missing files match .rotcheckignore; run `rotcheck update {dir}` to drop them\n"
+            "1 of the missing files matches .rotcheckignore; run `rotcheck update {dir}` to drop them\n"
         )),
         "{text}"
     );
@@ -853,7 +853,7 @@ fn newly_ignored_entries_are_explained() {
     assert!(out.status.success());
     let text = stdout(&out);
     assert!(
-        text.contains("2 removed, 1 unchanged (1 of the removed are now ignored)"),
+        text.contains("2 removed, 1 unchanged (1 of the removed is now ignored)"),
         "{text}"
     );
 }

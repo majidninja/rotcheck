@@ -77,6 +77,7 @@ impl Drop for Progress {
 fn line(done: usize, total: Option<usize>) -> String {
     match total {
         Some(total) => format!("rotcheck: hashing [{done}/{total}]"),
+        None if done == 1 => "rotcheck: checked 1 file".to_string(),
         None => format!("rotcheck: checked {done} files"),
     }
 }
@@ -89,6 +90,7 @@ mod tests {
     fn line_text() {
         assert_eq!(line(3, Some(10)), "rotcheck: hashing [3/10]");
         assert_eq!(line(7, None), "rotcheck: checked 7 files");
+        assert_eq!(line(1, None), "rotcheck: checked 1 file");
     }
 
     #[test]

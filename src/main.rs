@@ -455,8 +455,9 @@ fn cmd_verify(args: &[String]) -> ExitCode {
             }
             if now_ignored > 0 {
                 println!(
-                    "rotcheck: {now_ignored} of the missing files match {}; \
+                    "rotcheck: {now_ignored} of the missing files {} {}; \
                      run `rotcheck update {dir}` to drop them",
+                    if now_ignored == 1 { "matches" } else { "match" },
                     ignore::IGNORE_NAME
                 );
             }
@@ -566,7 +567,10 @@ fn cmd_update(args: &[String]) -> ExitCode {
         s.new, s.modified, s.missing, s.ok
     );
     if now_ignored > 0 {
-        line.push_str(&format!(" ({now_ignored} of the removed are now ignored)"));
+        let verb = if now_ignored == 1 { "is" } else { "are" };
+        line.push_str(&format!(
+            " ({now_ignored} of the removed {verb} now ignored)"
+        ));
     }
     if s.corrupted > 0 {
         let what = if accept_corrupted { "accepted" } else { "kept" };

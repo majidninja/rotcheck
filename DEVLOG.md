@@ -779,3 +779,17 @@ read the README as a new user again and look for real gaps.
 plural warts in output (verify summary uses fixed "N ok, N corrupted" so
 it's fine; check `update` and progress lines), then read the README as a
 new user and look for real gaps.
+
+## 2026-11-29
+
+- Fixed the remaining singular/plural warts in output: `verify` now says
+  "1 of the missing files matches .rotcheckignore", `update` says "(1 of
+  the removed is now ignored)", and the progress line says "checked 1
+  file". Plural forms are unchanged. Summary wording isn't part of the
+  stable interface, so this is a plain fix. CLI tests updated, unit test
+  added for the progress line; CHANGELOG Unreleased has the entry.
+- Tests: 41 unit + 34 CLI, fmt and clippy clean.
+
+**Next:** no release before ~2026-12-11. Read the README as a new user
+and look for real gaps (e.g. a short "what to do when verify reports
+CORRUPTED" section: restore from backup, then `update`).
