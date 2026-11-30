@@ -169,8 +169,10 @@ Every recorded file is read and hashed again, so this takes about as long as
 | `NEW`        | The file is in the folder but not in the manifest.                     |
 | `UNREADABLE` | The file is there, but rotcheck couldn't read it.                      |
 
-`CORRUPTED` is the one to worry about: restore that file from a backup. A file
-whose timestamp changed while its content stayed the same counts as fine.
+`CORRUPTED` is the one to worry about: see
+[When a file is corrupted](#when-a-file-is-corrupted) for how to restore it.
+A file whose timestamp changed while its content stayed the same counts as
+fine.
 
 `verify` never changes anything, neither your files nor the manifest.
 
@@ -202,6 +204,53 @@ rotcheck update --accept-corrupted ~/Pictures
 
 It's worth running `verify` and reading its output before `update`, because
 `update` accepts every `MODIFIED` and `MISSING` file without asking.
+
+### When a file is corrupted
+
+Say `verify` lists `CORRUPTED   scan.png`, and you have a backup in
+`/mnt/backup/Pictures`. First check that the backup copy is good, by comparing
+its checksum with the recorded one. These two lines should start with the
+same 64 characters:
+
+```sh
+rotcheck hash /mnt/backup/Pictures/scan.png
+grep -F '  scan.png' ~/Pictures/.rotcheck.sha256
+```
+
+If they match, keep the bad file aside if you like, copy the good one back
+and check just that file. `-p` keeps the backup's timestamp:
+
+```sh
+cp -p /mnt/backup/Pictures/scan.png ~/Pictures/scan.png
+rotcheck verify --only scan.png ~/Pictures
+```
+
+Only once that says `1 ok`, record it:
+
+```sh
+rotcheck update --only scan.png ~/Pictures
+```
+
+Don't skip that `update`. If the restored file's timestamp isn't the recorded
+one, `verify` still calls the file fine, but the old timestamp stays in the
+manifest. Should the file rot again, it would then look like an ordinary
+edit (`MODIFIED`) instead of `CORRUPTED`, and a later `update` would accept
+it. Don't run it *before* `verify` either: a bad copy with a different
+timestamp looks like an edit too.
+
+If the checksums differ, that backup copy is either damaged or a different
+version of the file, so try an older backup. If no good copy exists, rotcheck
+can't repair the file: it stores checksums, not contents. Keep the old file
+anyway, since a picture or video with one bad byte often still opens. To make
+`verify` stop flagging it, accept just that file:
+
+```sh
+rotcheck update --accept-corrupted --only scan.png ~/Pictures
+```
+
+More than one corrupted file can point at the disk, cable or memory. It's a
+good moment to check those and make a fresh backup, on another disk and
+without overwriting the old one.
 
 ### Leaving files out
 

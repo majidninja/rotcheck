@@ -6,6 +6,11 @@ under "Stable interface" below only changes in a new major version.
 
 ## Unreleased
 
+### Added
+
+- README section "When a file is corrupted" and a man page example: how to
+  check a backup copy, restore from it, and why to run `update` afterwards.
+
 ### Fixed
 
 - `init` on a folder with one file now says "recorded 1 file", not

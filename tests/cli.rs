@@ -488,6 +488,63 @@ fn update_accepts_changes_and_refuses_corruption() {
     assert_eq!(rotcheck(&["verify"], &t.0).status.code(), Some(0));
 }
 
+/// The steps in the README section "When a file is corrupted", including why
+/// it says to run `update` after a restore that changed the timestamp.
+#[test]
+fn readme_restore_steps_work() {
+    let t = TempDir::new("readme-restore");
+    let scan = t.0.join("scan.png");
+    let write = |content: &str, mtime| {
+        fs::write(&scan, content).unwrap();
+        set_mtime(&scan, mtime);
+    };
+    let run = |args: &[&str], code| {
+        let out = rotcheck(args, &t.0);
+        assert_eq!(out.status.code(), Some(code), "{args:?}");
+        stdout(&out)
+    };
+    let verify = ["verify", "--only", "scan.png"];
+    let update = ["update", "--only", "scan.png"];
+    fs::write(t.0.join("other.txt"), "other").unwrap();
+    write("scan", 1_700_000_000);
+    run(&["init"], 0);
+    let manifest = t.0.join(".rotcheck.sha256");
+    let recorded = fs::read_to_string(&manifest).unwrap();
+
+    write("scaN", 1_700_000_000);
+    assert!(run(&verify, 1).starts_with("CORRUPTED   scan.png\n"));
+
+    // The README compares these two lines by hand.
+    write("scan", 1_800_000_000);
+    let hashed = rotcheck(&["hash"], &scan);
+    assert!(recorded.contains(&format!("{}  scan.png\n", &stdout(&hashed)[..64])));
+
+    // A good copy with another timestamp is fine...
+    assert_eq!(
+        run(&verify, 0),
+        "rotcheck: 1 ok, 0 corrupted, 0 modified, 0 missing, 0 new\n"
+    );
+    // ...but until `update`, rot in it would pass for an edit.
+    write("scaN", 1_800_000_000);
+    assert!(run(&verify, 1).starts_with("MODIFIED    scan.png\n"));
+
+    write("scan", 1_800_000_000);
+    // An unrelated edit must not be accepted along the way.
+    fs::write(t.0.join("other.txt"), "other, edited").unwrap();
+    run(&update, 0);
+    assert_eq!(
+        fs::read_to_string(&manifest).unwrap(),
+        recorded.replace("mtime=1700000000", "mtime=1800000000")
+    );
+    write("scaN", 1_800_000_000);
+    assert!(run(&verify, 1).starts_with("CORRUPTED   scan.png\n"));
+
+    // No good copy: accept just this file.
+    run(&["update", "--accept-corrupted", "--only", "scan.png"], 0);
+    run(&verify, 0);
+    assert!(run(&["verify"], 1).starts_with("MODIFIED    other.txt\n"));
+}
+
 /// The `rotcheck update` example in README.md, line for line, stdout and
 /// stderr. If this test has to change, change the README too.
 #[test]

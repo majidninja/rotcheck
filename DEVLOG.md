@@ -793,3 +793,23 @@ new user and look for real gaps.
 **Next:** no release before ~2026-12-11. Read the README as a new user
 and look for real gaps (e.g. a short "what to do when verify reports
 CORRUPTED" section: restore from backup, then `update`).
+
+## 2026-11-30
+
+- README: new section "When a file is corrupted": check the backup copy,
+  restore it, `verify --only`, then `update --only`. Man page has a short
+  version under EXAMPLES; CHANGELOG Unreleased has the entry.
+- Found while writing it: after a restore with a different mtime, `verify`
+  says ok but the manifest keeps the old mtime, so later rot in that file is
+  reported as MODIFIED and `update` would accept it. The README explains to
+  run `update` after the restore. CLI test `readme_restore_steps_work` covers
+  the rotcheck steps, including this.
+- Tests: 41 unit + 35 CLI, fmt and clippy clean. The rendered man page was
+  not viewed (`man` needs approval in this session).
+
+**Next:** no release before ~2026-12-11. The stale mtime gap also applies to
+anything else that changes timestamps (copying the folder without `-p`, some
+FAT drives). Idea: have `verify` print a note such as "12 files have a new
+timestamp but the same content; run `rotcheck update DIR` so later
+corruption isn't mistaken for an edit" (not with `--quiet`, not for entries
+without metadata, no exit code change).

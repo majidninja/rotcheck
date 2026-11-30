@@ -238,6 +238,19 @@ List only the corrupted files:
 rotcheck verify \-\-quiet ~/Pictures | grep \(aq^CORRUPTED\(aq | cut \-c13\-
 .RE
 .fi
+.PP
+Restore a corrupted file from a backup, check it, and only if it is fine
+record its new timestamp (with a stale one, later corruption would be
+reported as
+.BR MODIFIED ):
+.PP
+.nf
+.RS
+cp \-p /mnt/backup/Pictures/scan.png ~/Pictures/scan.png
+rotcheck verify \-\-only scan.png ~/Pictures &&
+    rotcheck update \-\-only scan.png ~/Pictures
+.RE
+.fi
 .SH SEE ALSO
 .BR sha256sum (1)
 .PP
