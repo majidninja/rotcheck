@@ -50,6 +50,9 @@ pub struct Summary {
     pub modified: usize,
     pub corrupted: usize,
     pub unreadable: usize,
+    /// How many of the `ok` files have another mtime than the manifest says.
+    /// If one of these rots later, it will look modified, not corrupted.
+    pub stale_mtime: usize,
 }
 
 impl Summary {
@@ -229,6 +232,13 @@ where
             (Status::Missing, None)
         };
         summary.count(status);
+        // Entries without metadata have no mtime to be stale.
+        if status == Status::Ok
+            && (entry.size, entry.mtime) != (0, 0)
+            && current.as_ref().is_some_and(|c| c.mtime != entry.mtime)
+        {
+            summary.stale_mtime += 1;
+        }
         report(&entry.path, status, current);
     }
     for path in on_disk.iter().filter(|p| !known.contains(p.as_str())) {
@@ -332,6 +342,7 @@ mod tests {
                 modified: 1,
                 corrupted: 1,
                 unreadable: 0,
+                stale_mtime: 0,
             }
         );
         assert!(summary.has_problems());

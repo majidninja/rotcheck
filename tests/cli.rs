@@ -522,7 +522,13 @@ fn readme_restore_steps_work() {
     // A good copy with another timestamp is fine...
     assert_eq!(
         run(&verify, 0),
-        "rotcheck: 1 ok, 0 corrupted, 0 modified, 0 missing, 0 new\n"
+        format!(
+            "rotcheck: 1 ok, 0 corrupted, 0 modified, 0 missing, 0 new\n\
+             rotcheck: 1 ok file has a new timestamp but the same content; \
+             run `rotcheck update --only scan.png {}` so that later \
+             corruption isn't taken for an edit\n",
+            t.0.display()
+        )
     );
     // ...but until `update`, rot in it would pass for an edit.
     write("scaN", 1_800_000_000);
@@ -543,6 +549,52 @@ fn readme_restore_steps_work() {
     run(&["update", "--accept-corrupted", "--only", "scan.png"], 0);
     run(&verify, 0);
     assert!(run(&["verify"], 1).starts_with("MODIFIED    other.txt\n"));
+}
+
+#[test]
+fn verify_notes_stale_timestamps() {
+    let t = TempDir::new("stale-mtime");
+    for name in ["a", "b", "c"] {
+        fs::write(t.0.join(name), name).unwrap();
+        set_mtime(&t.0.join(name), 1_700_000_000);
+    }
+    assert!(rotcheck(&["init"], &t.0).status.success());
+    let run = |args: &[&str]| {
+        let out = rotcheck(args, &t.0);
+        assert!(out.stderr.is_empty(), "{args:?}");
+        (out.status.code(), stdout(&out))
+    };
+    let note = "new timestamp";
+    assert!(!run(&["verify"]).1.contains(note));
+
+    set_mtime(&t.0.join("a"), 1_800_000_000);
+    set_mtime(&t.0.join("b"), 1_600_000_000);
+    let (code, text) = run(&["verify", "--strict"]);
+    assert_eq!(code, Some(0));
+    assert!(text.contains("\nrotcheck: 2 ok files have a new timestamp"));
+    assert!(text.contains(&format!("content; run `rotcheck update {}`", t.0.display())));
+    assert_eq!(run(&["verify", "--quiet"]), (Some(0), String::new()));
+    assert!(!run(&["verify", "--only", "c"]).1.contains(note));
+    // --fast can't tell: it reports these as modified.
+    assert!(!run(&["verify", "--fast"]).1.contains(note));
+
+    // With something wrong, don't suggest accepting it right away.
+    fs::remove_file(t.0.join("c")).unwrap();
+    let (code, text) = run(&["verify"]);
+    assert_eq!(code, Some(1));
+    assert!(text.contains("content; once the files above are dealt with, run `rotcheck update"));
+
+    run(&["update"]);
+    assert!(!run(&["verify"]).1.contains(note));
+
+    // A plain sha256sum list has no timestamps that could be out of date.
+    let manifest = t.0.join(".rotcheck.sha256");
+    let text = fs::read_to_string(&manifest).unwrap();
+    let plain: Vec<_> = text.lines().filter(|l| !l.starts_with('#')).collect();
+    fs::write(&manifest, plain.join("\n") + "\n").unwrap();
+    let (code, text) = run(&["verify"]);
+    assert_eq!(code, Some(0));
+    assert!(text.contains("2 ok") && !text.contains(note));
 }
 
 /// The `rotcheck update` example in README.md, line for line, stdout and

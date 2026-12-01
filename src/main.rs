@@ -461,6 +461,29 @@ fn cmd_verify(args: &[String]) -> ExitCode {
                     ignore::IGNORE_NAME
                 );
             }
+            if s.stale_mtime > 0 {
+                // `update` accepts edits and removals unasked, so don't send
+                // anyone there before they've looked at those.
+                let when = if s.has_problems() {
+                    "once the files above are dealt with, "
+                } else {
+                    ""
+                };
+                let only = match &only {
+                    Some(path) if !scope.is_empty() => format!("--only {path} "),
+                    _ => String::new(),
+                };
+                println!(
+                    "rotcheck: {} a new timestamp but the same content; \
+                     {when}run `rotcheck update {only}{dir}` so that later \
+                     corruption isn't taken for an edit",
+                    if s.stale_mtime == 1 {
+                        "1 ok file has".to_string()
+                    } else {
+                        format!("{} ok files have", s.stale_mtime)
+                    }
+                );
+            }
             if failed {
                 ExitCode::FAILURE
             } else {

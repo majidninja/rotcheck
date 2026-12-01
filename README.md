@@ -172,7 +172,15 @@ Every recorded file is read and hashed again, so this takes about as long as
 `CORRUPTED` is the one to worry about: see
 [When a file is corrupted](#when-a-file-is-corrupted) for how to restore it.
 A file whose timestamp changed while its content stayed the same counts as
-fine.
+fine. That happens when you copy a folder without keeping timestamps, for
+example. `verify` then ends with a note like this one:
+
+```text
+rotcheck: 12 ok files have a new timestamp but the same content; run `rotcheck update /home/you/Pictures` so that later corruption isn't taken for an edit
+```
+
+rotcheck tells rot from an edit by the size and timestamp, so it's worth
+doing. If `verify` also lists missing or changed files, look at those first.
 
 `verify` never changes anything, neither your files nor the manifest.
 
@@ -232,8 +240,8 @@ rotcheck update --only scan.png ~/Pictures
 ```
 
 Don't skip that `update`. If the restored file's timestamp isn't the recorded
-one, `verify` still calls the file fine, but the old timestamp stays in the
-manifest. Should the file rot again, it would then look like an ordinary
+one, `verify` still calls the file fine (with a note), but the old timestamp
+stays in the manifest. Should the file rot again, it would then look like an ordinary
 edit (`MODIFIED`) instead of `CORRUPTED`, and a later `update` would accept
 it. Don't run it *before* `verify` either: a bad copy with a different
 timestamp looks like an edit too.

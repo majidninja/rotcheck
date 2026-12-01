@@ -813,3 +813,19 @@ FAT drives). Idea: have `verify` print a note such as "12 files have a new
 timestamp but the same content; run `rotcheck update DIR` so later
 corruption isn't mistaken for an edit" (not with `--quiet`, not for entries
 without metadata, no exit code change).
+
+## 2026-12-01
+
+- `verify` now prints a note when ok files have an mtime other than the
+  recorded one (`Summary::stale_mtime`), suggesting `update` (with `--only` if
+  given). If there are also problems it says to deal with those first, since
+  `update` accepts edits and removals. No note with `--quiet` or for entries
+  without metadata; none with `--fast` either (those show as MODIFIED).
+  Exit codes unchanged. README, man page and CHANGELOG updated; CLI test
+  `verify_notes_stale_timestamps` added.
+- Tests: 41 unit + 36 CLI, fmt and clippy clean.
+
+**Next:** no release before ~2026-12-11; this note is worth shipping then as
+1.5.0. Until then: the suggested commands print DIR and the `--only` path
+unquoted, so they can't be pasted if the path has spaces. Consider shell
+quoting in all hints (only when needed, so README examples don't change).

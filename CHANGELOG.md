@@ -10,6 +10,11 @@ under "Stable interface" below only changes in a new major version.
 
 - README section "When a file is corrupted" and a man page example: how to
   check a backup copy, restore from it, and why to run `update` afterwards.
+- `verify` adds a note when files have a new timestamp but the same content
+  (restored from a backup, or copied without timestamps). Until `update`
+  records the new timestamps, corruption in those files would be reported as
+  `MODIFIED`. The exit code doesn't change; `--quiet` leaves the note out, and
+  `--fast` can't tell such files from edited ones.
 
 ### Fixed
 

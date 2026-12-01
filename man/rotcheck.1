@@ -85,7 +85,11 @@ Refuses to overwrite an existing manifest.
 .TP
 .BR verify " [\fIDIR\fR]"
 Hash every file again and compare with the manifest. Files that are fine
-are not listed. Changes nothing.
+are not listed. Changes nothing. If files have a new timestamp but the same
+content, a note suggests
+.BR update ,
+so that later corruption in them isn't reported as
+.BR MODIFIED .
 .TP
 .BR update " [\fIDIR\fR]"
 Like
