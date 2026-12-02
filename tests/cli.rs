@@ -1028,3 +1028,33 @@ fn windows_line_endings_are_tolerated() {
     assert!(!text.contains('\r'), "{text:?}");
     assert!(rotcheck(&["verify"], &t.0).status.success());
 }
+
+/// The commands `verify` suggests can be pasted into a shell even when the
+/// folder name has spaces or quotes in it.
+#[cfg(unix)]
+#[test]
+fn suggested_commands_are_shell_quoted() {
+    let t = TempDir::new("quoting");
+    let dir = t.0.join("Bob's photos");
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("a"), "a").unwrap();
+    set_mtime(&dir.join("a"), 1_700_000_000);
+    assert!(rotcheck(&["init"], &dir).status.success());
+    set_mtime(&dir.join("a"), 1_800_000_000);
+
+    let text = stdout(&rotcheck(&["verify"], &dir));
+    let start = text.find("`rotcheck update ").expect(&text) + 1;
+    let cmd = &text[start..start + text[start..].find('`').unwrap()];
+    assert!(cmd.ends_with(r"/Bob'\''s photos'"), "{cmd}");
+
+    // Run the suggestion as printed, with our binary standing in for `rotcheck`.
+    let bin = env!("CARGO_BIN_EXE_rotcheck");
+    let script = format!("rotcheck() {{ '{bin}' \"$@\"; }}; {cmd}");
+    let out = Command::new("sh").args(["-c", &script]).output().unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(!stdout(&rotcheck(&["verify"], &dir)).contains("new timestamp"));
+}

@@ -447,6 +447,7 @@ fn cmd_verify(args: &[String]) -> ExitCode {
                 line.push_str(&format!(", {} unreadable", s.unreadable));
             }
             println!("{line}");
+            let dir = shell_quote(dir);
             if fast {
                 println!(
                     "rotcheck: fast check: only sizes and times were compared, \
@@ -470,7 +471,7 @@ fn cmd_verify(args: &[String]) -> ExitCode {
                     ""
                 };
                 let only = match &only {
-                    Some(path) if !scope.is_empty() => format!("--only {path} "),
+                    Some(path) if !scope.is_empty() => format!("--only {} ", shell_quote(path)),
                     _ => String::new(),
                 };
                 println!(
@@ -497,14 +498,30 @@ fn cmd_verify(args: &[String]) -> ExitCode {
     }
 }
 
+/// Quotes `arg` for a POSIX shell, but only when needed, so a suggested
+/// command like `rotcheck update 'My Photos'` can be pasted as is while
+/// plain paths stay unquoted.
+fn shell_quote(arg: &str) -> String {
+    let plain = !arg.is_empty()
+        && arg
+            .chars()
+            .all(|c| c.is_alphanumeric() || "_-./:@%+=,".contains(c));
+    if plain {
+        arg.to_string()
+    } else {
+        format!("'{}'", arg.replace('\'', r"'\''"))
+    }
+}
+
 /// Reads the manifest, or prints why it couldn't and returns `None`.
 fn load_manifest(dir: &str, manifest_path: &Path) -> Option<Vec<manifest::Entry>> {
     match std::fs::read_to_string(manifest_path).and_then(|t| manifest::parse(&t)) {
         Ok(entries) => Some(entries),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             eprintln!(
-                "rotcheck: no manifest at {}; run `rotcheck init {dir}` first",
-                manifest_path.display()
+                "rotcheck: no manifest at {}; run `rotcheck init {}` first",
+                manifest_path.display(),
+                shell_quote(dir)
             );
             None
         }
@@ -611,7 +628,8 @@ fn cmd_update(args: &[String]) -> ExitCode {
             "rotcheck: corrupted files keep their old checksum, so `verify` still flags them"
         );
         eprintln!(
-            "rotcheck: restore them from a backup, or run `rotcheck update --accept-corrupted {dir}`"
+            "rotcheck: restore them from a backup, or run `rotcheck update --accept-corrupted {}`",
+            shell_quote(dir)
         );
     }
     if refused || s.unreadable > 0 {
@@ -633,4 +651,23 @@ fn build_entries(root: &Path) -> io::Result<Vec<manifest::Entry>> {
         entries.push(entry);
     }
     Ok(entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shell_quote;
+
+    #[test]
+    fn shell_quote_only_when_needed() {
+        assert_eq!(shell_quote("."), ".");
+        assert_eq!(
+            shell_quote("/mnt/backup/photos-2024"),
+            "/mnt/backup/photos-2024"
+        );
+        assert_eq!(shell_quote("Fotos/Ürlaub"), "Fotos/Ürlaub");
+        assert_eq!(shell_quote("My Photos"), "'My Photos'");
+        assert_eq!(shell_quote("Bob's"), r"'Bob'\''s'");
+        assert_eq!(shell_quote("$HOME"), "'$HOME'");
+        assert_eq!(shell_quote(""), "''");
+    }
 }

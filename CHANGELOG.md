@@ -23,6 +23,10 @@ under "Stable interface" below only changes in a new major version.
 - The same for the other count messages: "1 of the missing files matches
   .rotcheckignore" (`verify`), "1 of the removed is now ignored" (`update`)
   and the "checked 1 file" progress line.
+- Suggested commands such as "run `rotcheck update DIR`" now quote the folder
+  (and the `--only` path) when it has spaces, quotes or other characters a
+  shell would trip over, so they can be pasted as printed. Plain paths are
+  shown as before.
 
 ## 1.4.0 - 2026-11-27
 

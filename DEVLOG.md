@@ -829,3 +829,21 @@ without metadata, no exit code change).
 1.5.0. Until then: the suggested commands print DIR and the `--only` path
 unquoted, so they can't be pasted if the path has spaces. Consider shell
 quoting in all hints (only when needed, so README examples don't change).
+
+## 2026-12-02
+
+- Command hints (`verify` fast/ignored/stale-timestamp notes, the
+  `update --accept-corrupted` hint, the "run `rotcheck init`" hint) now
+  shell-quote DIR and the `--only` path when needed (`shell_quote` in
+  main.rs: POSIX single quotes; letters incl. non-ASCII, digits and
+  `_-./:@%+=,` stay unquoted, so README examples are unchanged).
+- Unit test for `shell_quote`; CLI test `suggested_commands_are_shell_quoted`
+  runs the printed hint through `sh` for a folder named "Bob's photos".
+  CHANGELOG Unreleased has the entry.
+- Tests: 42 unit + 37 CLI, fmt and clippy clean.
+
+**Next:** release 1.5.0 on or after ~2026-12-11 (stale-timestamp note,
+restore docs, wording and quoting fixes). Before that: Windows users get
+POSIX quoting, which works in PowerShell except for names containing a
+single quote (`'\''`); consider whether that matters (probably not). Otherwise re-read the
+README as a new user.
