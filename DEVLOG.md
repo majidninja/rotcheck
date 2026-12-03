@@ -847,3 +847,20 @@ restore docs, wording and quoting fixes). Before that: Windows users get
 POSIX quoting, which works in PowerShell except for names containing a
 single quote (`'\''`); consider whether that matters (probably not). Otherwise re-read the
 README as a new user.
+
+## 2026-12-03
+
+- Re-read the README as a new user. Added a "Common questions" section
+  (before Stability): moving/renaming the folder or mounting the drive
+  elsewhere (works, paths are relative; copy with timestamps), renamed files
+  (MISSING + NEW until `update`), hidden files (tracked), several folders
+  (one manifest each; cron loop example), and no repair without a backup.
+- CLI test `readme_common_questions` pins the moved-folder, rename and
+  hidden-file answers. CHANGELOG Unreleased has the entry.
+- Tests: 42 unit + 38 CLI, fmt and clippy clean.
+
+**Next:** release 1.5.0 on or after ~2026-12-11 (stale-timestamp note,
+restore docs, FAQ, wording and quoting fixes): bump Cargo.toml and the man
+page .TH line, date the CHANGELOG entry. Small gap noticed: the restore
+section's `grep -F '  scan.png'` also matches e.g. `scan.png.bak`; harmless
+when reading by eye, but could be tightened.

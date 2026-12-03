@@ -394,6 +394,33 @@ to stderr, is wiped before each report line, and only appears when stderr is
 a terminal, so it never shows up in logs, pipes or cron mail. `verify
 --quiet` never shows it.
 
+## Common questions
+
+**Can I move or rename the folder, or mount the drive somewhere else?**
+Yes. The manifest stores paths relative to the folder, so
+`rotcheck verify /media/usb/Pictures` works the same as it did at
+`~/Pictures`. Copy the folder with its timestamps (`cp -a`, `rsync -a`), or
+`verify` will ask you to run `update` afterwards.
+
+**I renamed a file. Why does it show up twice?** rotcheck doesn't detect
+renames: the old name is `MISSING` and the new one is `NEW`. Once you've
+checked that's what happened, `rotcheck update DIR` records the new name.
+
+**Are hidden files included?** Yes, files starting with `.` are checked like
+any other. Leave out the ones you don't want with
+[`.rotcheckignore`](#leaving-files-out).
+
+**Can one manifest cover several folders?** No, each folder gets its own
+`.rotcheck.sha256`, and it travels with the folder when you copy or back it
+up. To check several in one cron job, loop over them:
+
+```sh
+0 3 * * 0  for d in ~/Pictures ~/Music; do rotcheck verify -q "$d"; done
+```
+
+**Can rotcheck repair a file?** No. It only stores checksums, so you need a
+backup to restore from. See [When a file is corrupted](#when-a-file-is-corrupted).
+
 ## Stability
 
 rotcheck follows semantic versioning. Within 1.x, the manifest format, the

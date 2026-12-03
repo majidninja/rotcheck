@@ -488,6 +488,41 @@ fn update_accepts_changes_and_refuses_corruption() {
     assert_eq!(rotcheck(&["verify"], &t.0).status.code(), Some(0));
 }
 
+/// The answers in the README section "Common questions".
+#[test]
+fn readme_common_questions() {
+    let t = TempDir::new("readme-faq");
+    let a = t.0.join("a");
+    fs::create_dir_all(a.join("sub")).unwrap();
+    fs::write(a.join("sub/x.txt"), "x").unwrap();
+    fs::write(a.join(".hidden"), "h").unwrap();
+    assert_eq!(rotcheck(&["init"], &a).status.code(), Some(0));
+    // Hidden files are tracked like any other.
+    assert_eq!(stdout(&rotcheck(&["list"], &a)), ".hidden\nsub/x.txt\n");
+
+    // The manifest holds relative paths, so a moved folder still verifies.
+    let b = t.0.join("b");
+    fs::rename(&a, &b).unwrap();
+    let out = rotcheck(&["verify"], &b);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(
+        stdout(&out),
+        "rotcheck: 2 ok, 0 corrupted, 0 modified, 0 missing, 0 new\n"
+    );
+
+    // A renamed file shows up as MISSING plus NEW until `update`.
+    fs::rename(b.join("sub/x.txt"), b.join("sub/y.txt")).unwrap();
+    let out = rotcheck(&["verify"], &b);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(
+        stdout(&out),
+        "MISSING     sub/x.txt\nNEW         sub/y.txt\n\
+         rotcheck: 1 ok, 0 corrupted, 0 modified, 1 missing, 1 new\n"
+    );
+    assert_eq!(rotcheck(&["update", "-q"], &b).status.code(), Some(0));
+    assert_eq!(rotcheck(&["verify", "-q"], &b).status.code(), Some(0));
+}
+
 /// The steps in the README section "When a file is corrupted", including why
 /// it says to run `update` after a restore that changed the timestamp.
 #[test]

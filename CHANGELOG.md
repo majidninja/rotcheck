@@ -15,6 +15,8 @@ under "Stable interface" below only changes in a new major version.
   records the new timestamps, corruption in those files would be reported as
   `MODIFIED`. The exit code doesn't change; `--quiet` leaves the note out, and
   `--fast` can't tell such files from edited ones.
+- README section "Common questions": moving the folder, renamed files,
+  hidden files, checking several folders, and why rotcheck can't repair.
 
 ### Fixed
 
