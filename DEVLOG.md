@@ -864,3 +864,19 @@ restore docs, FAQ, wording and quoting fixes): bump Cargo.toml and the man
 page .TH line, date the CHANGELOG entry. Small gap noticed: the restore
 section's `grep -F '  scan.png'` also matches e.g. `scan.png.bak`; harmless
 when reading by eye, but could be tightened.
+
+## 2026-12-04
+
+- Tightened the README restore step: `grep '  scan.png$'` instead of
+  `grep -F '  scan.png'`, which also matched `scan.png.bak`. One sentence
+  explains the `$`. The man page has no such line.
+- `readme_restore_steps_work` now adds a `scan.png.bak` decoy and runs the
+  README's grep line through `sh` in the test folder, asserting it prints
+  exactly scan.png's manifest line (the old pattern would print two).
+  CHANGELOG Unreleased has the entry.
+- Tests: 42 unit + 38 CLI, fmt and clippy clean.
+
+**Next:** release 1.5.0 on or after 2026-12-11: bump Cargo.toml and the
+man page .TH line, date the CHANGELOG entry. Until then keep to small
+polish; one idea is checking that `rotcheck hash -` / multi-file output is
+documented in the man page the same way as in the README.

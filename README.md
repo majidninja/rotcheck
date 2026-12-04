@@ -218,11 +218,12 @@ It's worth running `verify` and reading its output before `update`, because
 Say `verify` lists `CORRUPTED   scan.png`, and you have a backup in
 `/mnt/backup/Pictures`. First check that the backup copy is good, by comparing
 its checksum with the recorded one. These two lines should start with the
-same 64 characters:
+same 64 characters (the `$` stops `grep` from also showing `scan.png.bak`
+and the like):
 
 ```sh
 rotcheck hash /mnt/backup/Pictures/scan.png
-grep -F '  scan.png' ~/Pictures/.rotcheck.sha256
+grep '  scan.png$' ~/Pictures/.rotcheck.sha256
 ```
 
 If they match, keep the bad file aside if you like, copy the good one back

@@ -29,6 +29,9 @@ under "Stable interface" below only changes in a new major version.
   (and the `--only` path) when it has spaces, quotes or other characters a
   shell would trip over, so they can be pasted as printed. Plain paths are
   shown as before.
+- The README's "When a file is corrupted" steps now look up the recorded
+  checksum with a `grep` that matches only that file, not also e.g.
+  `scan.png.bak`.
 
 ## 1.4.0 - 2026-11-27
 

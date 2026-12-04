@@ -541,6 +541,7 @@ fn readme_restore_steps_work() {
     let verify = ["verify", "--only", "scan.png"];
     let update = ["update", "--only", "scan.png"];
     fs::write(t.0.join("other.txt"), "other").unwrap();
+    fs::write(t.0.join("scan.png.bak"), "old scan").unwrap();
     write("scan", 1_700_000_000);
     run(&["init"], 0);
     let manifest = t.0.join(".rotcheck.sha256");
@@ -549,10 +550,25 @@ fn readme_restore_steps_work() {
     write("scaN", 1_700_000_000);
     assert!(run(&verify, 1).starts_with("CORRUPTED   scan.png\n"));
 
-    // The README compares these two lines by hand.
+    // The README compares these two lines by hand; its grep must find only
+    // scan.png's line, not scan.png.bak's.
     write("scan", 1_800_000_000);
     let hashed = rotcheck(&["hash"], &scan);
-    assert!(recorded.contains(&format!("{}  scan.png\n", &stdout(&hashed)[..64])));
+    let readme = include_str!("../README.md");
+    let grep = readme
+        .lines()
+        .find(|l| l.starts_with("grep ") && l.contains("scan.png"))
+        .unwrap()
+        .replace("~/Pictures/", "");
+    let out = Command::new("sh")
+        .args(["-c", &grep])
+        .current_dir(&t.0)
+        .output()
+        .unwrap();
+    assert_eq!(
+        stdout(&out),
+        format!("{}  scan.png\n", &stdout(&hashed)[..64])
+    );
 
     // A good copy with another timestamp is fine...
     assert_eq!(
